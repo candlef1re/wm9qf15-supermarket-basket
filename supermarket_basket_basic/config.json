@@ -1,0 +1,4 @@
+{
+  "database": "data/baskets.sqlite3",
+  "output": "output"
+}
