@@ -4,9 +4,8 @@ A desktop application for the WM9QF-15 supermarket basket coursework. Search, ed
 
 ## Quick start
 
-1. Clone or download this repository.
-2. Place your copy of `Supermarket_dataset_PAI.csv` in `supermarket_basket_basic/`, next to `gui.py`. The course CSV is distributed separately.
-3. Open a terminal at the repository root and follow the steps for your platform. Use Python 3.11 or later with Tkinter available.
+1. Clone or download this repository. The [course CSV](supermarket_basket_basic/Supermarket_dataset_PAI.csv) is already included.
+2. Open a terminal at the repository root and follow the steps for your platform. Use Python 3.11 or later with Tkinter available.
 
 ### Windows (PowerShell)
 
@@ -28,7 +27,7 @@ python3 -m venv .venv
 ./.venv/bin/python gui.py
 ```
 
-On first launch, the app loads the course CSV automatically and displays the purchase list. Later launches reopen the same SQLite database and retain your changes. If your CSV is in a different folder, use **Change dataset** in the desktop app to choose it.
+On first launch, the app loads the included course CSV automatically and displays the purchase list. Later launches reopen the same SQLite database and retain your changes.
 
 SQLite stores data in `data/baskets.sqlite3` by default. Charts and CSV files go under `output/`. Relative paths are resolved from your working directory. Edit `config.json` to change the defaults. The command-line interface also supports overrides such as `--database data/practice.sqlite3 --output output/practice`.
 
@@ -69,7 +68,23 @@ For example, to see all purchases of whole milk, leave the member and both dates
 
 With a fresh import, the desktop overview and command-line menu **4** show **38,765 purchases, 3,898 members, 167 items and 14,963 baskets**. In **Related products** or menu **5**, look up `whole milk` with no filters. `other vegetables` ranks first by shared baskets (222), and `brandy` ranks first by Lift (2.166, from 13 shared baskets).
 
-From `supermarket_basket_basic/`, run `python -m unittest -v` with your virtual environment active, or replace `python` with the virtual environment's Python executable from the quick start. The tests use small datasets and cover CSV validation, CRUD, rollback, filters and both rankings.
+To check the desktop app, search for `whole milk` under **Purchases** with the other filters blank. Use **Next page** to browse and **Export results** to save the 2,502 matching records. Under **Charts**, select **Generate charts** and choose a chart from the list to preview it.
+
+Run the automated tests from `supermarket_basket_basic/` after installing the dependencies.
+
+**Windows (PowerShell)**
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest -v
+```
+
+**macOS or Linux**
+
+```bash
+./.venv/bin/python -m unittest -v
+```
+
+The tests use small datasets and cover CSV validation, CRUD, rollback, filters and both rankings.
 
 ## How the results are calculated
 
