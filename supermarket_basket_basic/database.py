@@ -47,11 +47,23 @@ class BasketDatabase:
         cursor = self.connection.execute("SELECT 1 FROM basket_items LIMIT 1")
         return cursor.fetchone() is not None
 
-    def replace_purchases(self, purchases):
+    def has_purchase_history(self):
+        # SQLite keeps the AUTOINCREMENT counter after purchases are deleted.
+        cursor = self.connection.execute(
+            "SELECT 1 FROM sqlite_sequence WHERE name = 'basket_items'"
+        )
+        return cursor.fetchone() is not None
+
+    def replace_purchases(self, purchases, *, only_if_unused=False):
         if not purchases:
             raise ValueError("A refresh needs at least one valid purchase.")
 
         with self.connection:
+            if only_if_unused:
+                self.connection.execute("BEGIN IMMEDIATE")
+                if self.has_purchase_history():
+                    return False
+
             self.connection.execute("DELETE FROM basket_items")
             self.connection.execute("DELETE FROM baskets")
             self.connection.execute("DELETE FROM items")
@@ -59,6 +71,8 @@ class BasketDatabase:
 
             for purchase in purchases:
                 self._insert_purchase(purchase)
+
+        return True
 
     def _get_or_create_basket(self, member, date, item):
         self.connection.execute(
@@ -143,10 +157,12 @@ class BasketDatabase:
             )
             self._remove_empty_basket(basket_id)
 
-    def basket_query(self, sql, filters):
+    def basket_query(self, sql, filters, parameters=None):
         member, item, start, end = filters
         conditions = []
         values = {"item": item}
+        if parameters:
+            values.update(parameters)
 
         if member:
             conditions.append("b.member_number = :member")
@@ -178,7 +194,7 @@ class BasketDatabase:
         full_sql = f"WITH selected_baskets AS ({basket_sql})\n{sql}"
         return self.connection.execute(full_sql, values)
 
-    def purchase_rows(self, filters):
+    def purchase_rows(self, filters, *, limit=None, offset=0):
         return self.basket_query(
             """
             SELECT line.id AS purchase_id, b.id AS basket_id, b.member_number,
@@ -187,9 +203,26 @@ class BasketDatabase:
             JOIN basket_items AS line ON line.basket_id = b.id
             WHERE (:item = '' OR line.item = :item)
             ORDER BY b.purchased_on, b.member_number, line.id
+            LIMIT :limit OFFSET :offset
             """,
             filters,
+            {"limit": -1 if limit is None else limit, "offset": offset},
         )
+
+    def matching_item_names(self, keyword, limit):
+        rows = self.connection.execute(
+            """
+            SELECT description FROM items
+            WHERE instr(description, :keyword) > 0
+              AND EXISTS (
+                  SELECT 1 FROM basket_items WHERE item = items.description
+              )
+            ORDER BY (description = :keyword) DESC, description
+            LIMIT :limit
+            """,
+            {"keyword": keyword, "limit": limit},
+        )
+        return [name for (name,) in rows]
 
     def purchase_details(self, purchase_id):
         cursor = self.connection.execute(

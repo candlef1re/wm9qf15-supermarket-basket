@@ -8,7 +8,7 @@ from unittest.mock import mock_open, patch
 from analysis import OVERVIEW_SQL, CoPurchaseGraph, build_graph
 from data import clean_date, clean_item, clean_member, read_purchases
 from database import BasketDatabase
-from main import ask_filters, ask_purchase, load_config, recommend_items
+from main import ask_filters, ask_purchase, load_config, recommend_items, show_purchases
 
 
 class BasketTests(unittest.TestCase):
@@ -76,6 +76,38 @@ class BasketTests(unittest.TestCase):
 
         rows = self.database.purchase_rows(self.all_baskets).fetchall()
         self.assertEqual(len(rows), len(self.purchases))
+
+    def test_automatic_import_leaves_a_previously_used_database_empty(self):
+        for purchase_id, *_ in self.database.purchase_rows(self.all_baskets).fetchall():
+            self.database.delete_purchase(purchase_id)
+
+        self.assertFalse(self.database.replace_purchases(self.purchases, only_if_unused=True))
+        self.assertFalse(self.database.has_purchases())
+
+    def test_purchase_search_retries_an_unknown_keyword_and_selects_a_suggestion(self):
+        self.database.add_purchase(("001", "2024-02-01", "whole wheat"))
+        self.database.add_purchase(("002", "2024-02-01", "whole milk"))
+        inputs = ["002", "tea", "whole", "9", "1", "01/02/2024", "01/02/2024"]
+        with patch("builtins.input", side_effect=inputs), patch("builtins.print") as output:
+            show_purchases(self.database)
+
+        output.assert_any_call('No products contain "tea". Try a shorter keyword.')
+        output.assert_any_call("  1. whole milk")
+        output.assert_any_call("  2. whole wheat")
+        output.assert_any_call("Enter one of the numbers shown above.")
+        output.assert_any_call("7 | 2 | 002 | 2024-02-01 | whole milk")
+
+    def test_purchase_search_pages_without_skipping_or_repeating_rows(self):
+        self.database.replace_purchases([("001", "2024-02-01", "milk")] * 51)
+        rows = self.database.purchase_rows(self.all_baskets).fetchall()
+        inputs = ["", "", "", "", "", ""]
+        with patch("builtins.input", side_effect=inputs), patch("builtins.print") as output:
+            show_purchases(self.database)
+
+        output.assert_any_call("\nMatching purchases 26-50")
+        output.assert_any_call("\nMatching purchases 51-51")
+        printed_rows = [call.args[0] for call in output.call_args_list if " | 001 | " in call.args[0]]
+        self.assertEqual(printed_rows, [" | ".join(map(str, row)) for row in rows])
 
 
 class DataCleaningTests(unittest.TestCase):
@@ -204,22 +236,25 @@ class ConfigurationTests(unittest.TestCase):
 class MenuInputTests(unittest.TestCase):
     def test_ask_filters_treats_blank_inputs_as_skipped(self):
         with patch("builtins.input", side_effect=["", " ", "", ""]), patch("builtins.print"):
-            filters = ask_filters()
+            filters = ask_filters(None)
 
         self.assertEqual(filters, ("", "", "", ""))
 
     def test_ask_filters_can_skip_the_item_prompt(self):
         inputs = [" 001 ", "01/02/2024", "29-02-2024"]
         with patch("builtins.input", side_effect=inputs), patch("builtins.print"):
-            filters = ask_filters(include_item=False)
+            filters = ask_filters(None, include_item=False)
 
         self.assertEqual(filters, ("001", "", "2024-02-01", "2024-02-29"))
 
-    def test_ask_filters_rejects_a_reversed_date_range(self):
-        inputs = ["", "", "02/02/2024", "2024-02-01"]
-        with patch("builtins.input", side_effect=inputs), patch("builtins.print"):
-            with self.assertRaisesRegex(ValueError, "start date"):
-                ask_filters()
+    def test_ask_filters_retries_invalid_member_and_reversed_date_range(self):
+        inputs = ["abc", "001", "", "02/02/2024", "2024-02-01", "03/02/2024"]
+        with patch("builtins.input", side_effect=inputs), patch("builtins.print") as output:
+            filters = ask_filters(None)
+
+        output.assert_any_call("Member number must contain digits only.")
+        output.assert_any_call("The end date must be on or after 2024-02-02. Try the end date again.")
+        self.assertEqual(filters, ("001", "", "2024-02-02", "2024-02-03"))
 
     def test_ask_purchase_keeps_unchanged_fields_when_editing(self):
         existing = ("001", "2024-02-01", "milk")
