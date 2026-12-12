@@ -33,22 +33,12 @@ SQLite stores data in `data/baskets.sqlite3` by default. Charts and CSV files go
 
 ## Desktop interface
 
-- **Purchases** supports optional member, product and date filters. Type `milk` in the product field, open the dropdown, choose `whole milk`, and select **Search**. Dates use `DD/MM/YYYY` and include both endpoints. Double-click a purchase to edit it. **Export results** saves all matches as CSV across all pages.
-- **Statistics** shows summaries for the selected filters. Choose a table from the dropdown and export it to CSV.
-- **Related products** compares the top five products by shared basket count and by Lift.
-- **Charts** generates three charts for the full dataset. Select a chart to preview or save it as a PNG.
-
-**Change dataset** lets you choose another CSV. It asks for confirmation before replacing existing purchases.
-
-### Upcoming desktop redesign
-
-The redesigned Tkinter interface is in development locally. The setup steps above apply to the current GitHub version.
-
-- **Purchases** lets you browse product suggestions with the keyboard. Type part of a product name and press Down to open the suggestions. Select a purchase row and press Enter to edit it. The search status shows how many records match, and the pager shows the current page.
+- **Purchases** supports optional member, product and date filters. Type `milk`, press Down to open the suggestions, choose `whole milk` and select **Search**. Dates use `DD/MM/YYYY` and include both endpoints. Double-click a row or select it and press Enter to edit the purchase. **Export results** saves all matches as CSV across all pages.
 - **Statistics** puts purchases, members, products and baskets at the top of **Overview** under **All data**. Use **Update statistics** to see a filtered summary below those totals. **Export this table** saves the selected statistics table as CSV.
-- **Related products** shows shared-basket and Lift rankings side by side in a wide window and stacks them in a narrow window. It displays the number of baskets analysed and applies a minimum of five shared baskets to the Lift ranking.
-- **Charts** previews **Popular products**, **Shopping by month** and **Basket sizes** for the full dataset. Previews resize with the window, and **Save selected image** exports the selected chart as a PNG.
-- **Dataset and status** shows when CSV imports and chart generation are running in the background. If an import reports additional messages, use **Import details** to read them.
+- **Related products** compares the top five products by shared basket count and by Lift. The tables appear side by side in a wide window and stack in a narrow window. The view shows the number of baskets analysed and requires at least five shared baskets for the Lift ranking.
+- **Charts** previews **Popular products**, **Shopping by month** and **Basket sizes** for the full dataset. Select **Generate charts**, then choose a chart from the dropdown. The preview resizes with the window, and **Save selected image** exports it as a PNG.
+
+**Change dataset** lets you choose another CSV and asks for confirmation before replacing existing purchases. CSV imports and chart generation run in the background, with updates in the status area. Use **Import details** to read any additional import messages.
 
 ## Command-line menu
 
@@ -105,6 +95,7 @@ Menu **5** uses the same member and date filters for both rankings. Lift is `sha
 ## Source files
 
 - [`gui.py`](supermarket_basket_basic/gui.py) provides the desktop interface.
+- [`gui_widgets.py`](supermarket_basket_basic/gui_widgets.py) defines the shared styles, filter forms and tables.
 - [`main.py`](supermarket_basket_basic/main.py) runs the menu and handles input and CSV exports.
 - [`data.py`](supermarket_basket_basic/data.py) reads and validates `Member_number`, `Date` and `itemDescription`.
 - [`database.py`](supermarket_basket_basic/database.py) defines the SQLite schema and handles queries and purchase changes.
