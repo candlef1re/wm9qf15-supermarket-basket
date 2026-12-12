@@ -33,12 +33,22 @@ SQLite stores data in `data/baskets.sqlite3` by default. Charts and CSV files go
 
 ## Desktop interface
 
-- **Purchases** has optional member, product and date filters. Type `milk` in the product field, open the dropdown, choose `whole milk`, and select **Search**. Dates use `DD/MM/YYYY` and include both endpoints. Double-click a purchase to edit it, or select **Export results** to save all matches as CSV.
-- **Statistics** displays summaries based on your selected filters. Choose a table from the dropdown and export it to CSV if needed.
-- **Related products** shows rankings by shared basket count and by Lift side by side.
+- **Purchases** supports optional member, product and date filters. Type `milk` in the product field, open the dropdown, choose `whole milk`, and select **Search**. Dates use `DD/MM/YYYY` and include both endpoints. Double-click a purchase to edit it. **Export results** saves all matches as CSV across all pages.
+- **Statistics** shows summaries for the selected filters. Choose a table from the dropdown and export it to CSV.
+- **Related products** compares the top five products by shared basket count and by Lift.
 - **Charts** generates three charts for the full dataset. Select a chart to preview or save it as a PNG.
 
 **Change dataset** lets you choose another CSV. It asks for confirmation before replacing existing purchases.
+
+### Upcoming desktop redesign
+
+The redesigned Tkinter interface is in development locally. The setup steps above apply to the current GitHub version.
+
+- **Purchases** lets you browse product suggestions with the keyboard. Type part of a product name and press Down to open the suggestions. Select a purchase row and press Enter to edit it. The search status shows how many records match, and the pager shows the current page.
+- **Statistics** puts purchases, members, products and baskets at the top of **Overview** under **All data**. Use **Update statistics** to see a filtered summary below those totals. **Export this table** saves the selected statistics table as CSV.
+- **Related products** shows shared-basket and Lift rankings side by side in a wide window and stacks them in a narrow window. It displays the number of baskets analysed and applies a minimum of five shared baskets to the Lift ranking.
+- **Charts** previews **Popular products**, **Shopping by month** and **Basket sizes** for the full dataset. Previews resize with the window, and **Save selected image** exports the selected chart as a PNG.
+- **Dataset and status** shows when CSV imports and chart generation are running in the background. If an import reports additional messages, use **Import details** to read them.
 
 ## Command-line menu
 
@@ -88,7 +98,7 @@ The tests use small datasets and cover CSV validation, CRUD, rollback, filters a
 
 ## How the results are calculated
 
-The program treats all purchases by the same member on the same date as one basket. It keeps repeated purchase lines because the CSV has no receipt ID or quantity. Purchase frequency and basket size count lines. The co-purchase graph counts each pair once per basket. If you filter statistics or charts by item, the program includes the other items in the selected baskets. Purchase searches and exports return only the matching lines.
+The program treats all purchases by the same member on the same date as one basket. It keeps repeated purchase lines because the CSV has no receipt ID or quantity. Purchase frequency and basket size count lines. The co-purchase graph counts each pair once per basket. If you filter statistics or command-line charts by item, the program includes the other items in the selected baskets. Purchase searches and exports return only the matching lines.
 
 Menu **5** uses the same member and date filters for both rankings. Lift is `shared baskets × selected baskets / (baskets with the selected item × baskets with the related item)`. Values above 1 indicate that the two items occur together more often than expected from how common they are individually. The Lift ranking requires at least five shared baskets by default. Enter another positive whole number at the prompt to change that threshold for the current lookup. The shared-basket ranking always uses all related items.
 
